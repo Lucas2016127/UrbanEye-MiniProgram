@@ -1,0 +1,270 @@
+<view class="page-container">
+  <!-- 28: 統一品牌標頭 -->
+  <view class="brand-banner">
+    <view class="brand-mark-wrap">
+      <view class="brand-mark" aria-hidden="true">UE</view>
+      <view>
+        <view class="brand-title">系統檢查、設定與私隱</view>
+        <view class="brand-sub">端側離線 AI · 三語語音 · 低耗電管理</view>
+      </view>
+    </view>
+    <view class="version-pill">{{appVersion}}</view>
+  </view>
+
+  <!-- 21: 自動系統檢查（鏡頭、模型、感測器、提示音、離線） -->
+  <view class="card">
+    <view class="card-title">自動系統檢查（鏡頭 / 模型 / 感測器 / 提示音）</view>
+    <view class="muted-text">
+      用 5 幀合成畫面檢查模型，另查相機權限、姿態、提示音及網絡。要測試真實取景，請在「障礙提示」按「開始偵測」。
+    </view>
+    <view class="status-box {{modelCached ? 'status-ok' : ''}}">
+      <text>{{networkStatusText}}</text>
+    </view>
+    <view class="row action-row">
+      <button class="btn btn-primary flex-1" bindtap="onRunSelfCheck" disabled="{{selfCheckBusy}}" aria-label="執行全面自動系統檢查">
+        {{selfCheckBusy ? '系統檢查中…' : '執行自動系統檢查'}}
+      </button>
+      <button wx:if="{{!selfCheckBusy && selfCheckReportText}}" class="btn btn-secondary" bindtap="onCopySelfCheckReport" aria-label="複製自動系統檢查報告">複製報告</button>
+    </view>
+    <view wx:if="{{selfCheckItems.length}}" class="field">
+      <view class="check-row" wx:for="{{selfCheckItems}}" wx:key="key" aria-label="{{item.title}}，{{item.detail}}">
+        <view class="check-badge badge-{{item.status}}">
+          {{item.status === 'pass' ? '通過' : item.status === 'warn' ? '留意' : '異常'}}
+        </view>
+        <view class="flex-1">
+          <view class="setting-name">{{item.title}}</view>
+          <view class="muted-text">{{item.detail}}</view>
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{selfCheckReportText}}" class="status-box {{selfCheckPassed ? 'status-ok' : ''}}" aria-live="polite">
+      <text user-select="{{true}}">{{selfCheckReportText}}</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">上方輪廓變化實驗</view>
+    <view class="muted-text">未辨識到目標時，檢查畫面上方中央的高對比輪廓有沒有連續三幀放大。移動或變焦也可能觸發，無法確定物件種類、距離或是否會碰撞。</view>
+    <view class="row-between switch-row">
+      <view class="flex-1">
+        <view class="setting-name">實驗提示</view>
+        <view class="muted-text">只在完整融合、非低耗電、手機姿態穩定時啟用。受控取樣期間停用。</view>
+      </view>
+      <switch checked="{{expansionEnabled}}" bindchange="onExpansionChange" color="#74efcf" aria-label="上方輪廓放大實驗提示" />
+    </view>
+    <button class="btn btn-secondary full-btn" bindtap="onRunExpansionCheck" aria-label="用四組合成畫面測試上方輪廓放大規則">用四組合成畫面測試</button>
+    <view wx:if="{{checkRows.length}}" class="field">
+      <view class="muted-text" aria-live="polite">本機模擬 · 每組三幀，不開鏡頭，不計入真機數據。</view>
+      <view class="check-case" wx:for="{{checkRows}}" wx:key="name" aria-label="{{item.name}}，{{item.flagged?'觸發':'未觸發'}}">
+        <text>{{item.name}}</text>
+        <view class="fixture" aria-hidden="true" wx:for="{{item.frames}}" wx:for-item="frame" wx:key="id">
+          <view style="height:{{frame.size}}rpx;width:{{frame.size}}rpx"></view>
+        </view>
+        <text class="{{item.flagged?'detected':''}}">{{item.pass?(item.flagged?'觸發':'未觸發'):'需檢查'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 23, 24, 25: 演算法對照、多語言語音與耗電管理 -->
+  <view class="card">
+    <view class="card-title">語音、演算法與耗電管理</view>
+
+    <view class="field">
+      <view class="label-text">多語言語音與提示文字（廣東話 / 普通話 / English 離線播放）</view>
+      <picker mode="selector" range="{{languageNames}}" value="{{languageIndex}}" bindchange="onLanguageChange" aria-label="選擇語音語言，目前為{{languageNames[languageIndex]}}">
+        <view class="picker-box">{{languageNames[languageIndex]}} ▾</view>
+      </picker>
+    </view>
+
+    <view class="field">
+      <view class="label-text">演算法對照模式（用於實驗比較不同版本表現）</view>
+      <picker mode="selector" range="{{algorithmNames}}" value="{{algorithmIndex}}" bindchange="onAlgorithmModeChange" aria-label="選擇演算法版本，目前為{{algorithmNames[algorithmIndex]}}">
+        <view class="picker-box">{{algorithmNames[algorithmIndex]}} ▾</view>
+      </picker>
+      <view class="muted-text field">{{algorithmSummary}}</view>
+    </view>
+
+    <view class="row-between switch-row field">
+      <view class="flex-1">
+        <view class="setting-name">低耗電模式（長時間運行優化）</view>
+        <view class="muted-text">自動隱藏畫面繪製、放寬閒置推論間隔並降低感測器頻率；出現近距風險仍維持快速反應。</view>
+      </view>
+      <switch aria-label="低耗電模式" checked="{{lowPowerMode}}" color="#74efcf" bindchange="onLowPowerChange" />
+    </view>
+    <view class="status-box status-ok">{{enduranceText}}</view>
+    <view class="muted-text" wx:if="{{hasEnduranceCsv}}">語音回調只表示程式收到播放完成訊號。是否聽見請另作記錄。</view>
+    <button wx:if="{{hasEnduranceCsv}}" class="btn btn-secondary full-btn action-row" bindtap="onCopyEnduranceCsv" aria-label="複製上次長時間運行每分鐘幀率、耗電與語音回調累計 CSV">複製壓測曲線 CSV（含逐分 FPS／電量／語音回調累計）</button>
+    <view wx:if="{{!isCoco}}" class="row-between switch-row">
+      <view class="flex-1">
+        <view class="setting-name">頭部區域補掃</view>
+        <view class="muted-text">實驗功能，預設關閉。補掃要多跑一次推論，亦可能增加誤報。開啟後放大同一幀的上方中央，補查招牌、樹枝、鐵籠和棚架。只在完整融合模式啟用，低耗電或畫面不穩時暫停。</view>
+      </view>
+      <switch aria-label="頭部區域補掃" checked="{{headScanEnabled}}" color="#74efcf" bindchange="onHeadScanChange" />
+    </view>
+    <view wx:if="{{isCoco}}" class="status-box">COCO-SSD 不啟用頭部補掃。如需對照補掃，請在首頁切換至澳門街道 YOLO 11類。</view>
+    <view wx:elif="{{headScanEnabled && (algorithmIndex !== 0 || lowPowerMode)}}">
+      <view class="status-box" aria-live="polite">補掃未運作{{algorithmIndex !== 0 ? ' · 對照模式' : ''}}{{lowPowerMode ? ' · 低耗電' : ''}}{{!headScanEnabled ? ' · 開關已關閉' : ''}}</view>
+      <button class="btn btn-mint full-btn" bindtap="onEnableFullScan">啟用完整融合及補掃{{lowPowerMode ? '，關閉低耗電' : ''}}</button>
+    </view>
+    <view wx:elif="{{headScanEnabled}}" class="status-box status-ok" aria-live="polite">補掃已就緒 · 實際執行次數在真機偵測頁顯示</view>
+
+    <view class="row-between switch-row">
+      <view class="flex-1">
+        <view class="setting-name">動態語音提示（三語本機詞組）</view>
+        <view class="muted-text">廣東話可報讀 0.1 至 5.0 米的小數估值。普通話及英文按整米分級。報讀位數不代表測量精度。</view>
+      </view>
+      <switch aria-label="動態語音提示" checked="{{audioEnabled}}" color="#38bdf8" bindchange="onAudioEnabledChange" />
+    </view>
+
+    <view class="row-between switch-row">
+      <view class="flex-1">
+        <view class="setting-name">分級震動提示（含頭部雙重震動）</view>
+        <view class="muted-text">緊急長震、頭部障礙雙重重震、地面障礙按距離調頻短震。</view>
+      </view>
+      <switch aria-label="分級震動提示" checked="{{hapticsEnabled}}" color="#38bdf8" bindchange="onHapticsEnabledChange" />
+    </view>
+
+    <view class="row-between switch-row">
+      <view class="flex-1">
+        <view class="setting-name">自動記錄真機目標</view>
+        <view class="muted-text">預設關閉。開啟後每隔至少 1.2 秒儲存一筆數值（不含影像）。</view>
+      </view>
+      <switch aria-label="自動記錄真機目標" checked="{{recordEnabled}}" color="#38bdf8" bindchange="onRecordChange" />
+    </view>
+  </view>
+
+  <!-- 26: 私隱保護與資料管理 -->
+  <view class="card">
+    <view class="card-title">私隱保護與資料管理</view>
+    <view class="privacy-list">
+      <view class="privacy-item">1. 端側影像處理：所有後置鏡頭畫面僅於手機本機記憶體即時推論，不錄影、不截圖、不自動上傳雲端。</view>
+      <view class="privacy-item">2. 選用聯網分析：僅在用戶主動雙擊並二次確認 Kimi 照片分析時，才透過 HTTPS 傳送單張照片。</view>
+      <view class="privacy-item">3. 透明本機儲存：僅儲存個人校準參數、純數值實驗記錄與離線 AI 模型快取。</view>
+    </view>
+    <view class="status-box status-ok">{{privacyStorageText}}</view>
+    <button class="btn btn-danger full-btn" bindtap="onResetAllPrivacyData" aria-label="一鍵清除全部本機設定、實驗記錄與金鑰">一鍵清除本機私隱與實驗資料</button>
+  </view>
+
+  <!-- YOLOv11 ONNX 模型管理 -->
+  <view class="card">
+    <view class="card-title">{{modelName}} 模型管理</view>
+    <view class="muted-text">
+      在首頁「偵測模型」選擇。兩個模型分開快取。<text wx:if="{{isCoco}}">首次安裝會載入九個分包，合併後核對完整 80 類模型（{{expectedSizeMB}} MB）。</text><text wx:else>首次安裝需載入五個模型分包。合併後核對 v41-11cls-480 高清統一 11 類模型（{{expectedSizeMB}} MB），日後從手機快取讀取。若載入失敗，可匯入同一版本的 ONNX 檔案。</text>
+    </view>
+
+    <view class="status-box {{modelCached ? 'status-ok' : ''}}">
+      <text>{{modelStatusText}}</text>
+      <text wx:if="{{downloadProgress > 0 && downloadProgress < 100}}">（{{downloadProgress}}%）</text>
+    </view>
+
+    <button class="btn btn-mint full-btn" bindtap="onInstall" disabled="{{downloading}}" aria-label="安裝或重新安裝{{modelName}}">{{downloading ? '處理中…' : (modelCached ? '重新安裝內建模型' : '安裝內建模型')}}</button>
+    <block wx:if="{{!isCoco}}">
+    <navigator class="btn btn-secondary full-btn" url="/pack6/install">模型安裝及離線使用說明</navigator>
+    <view class="field">
+      <view class="label-text">模型下載網址（本地伺服器請先執行 server/local-helper.js）</view>
+      <input
+        class="input-box"
+        value="{{modelDownloadUrl}}"
+        bindinput="onModelUrlInput"
+        placeholder="http://127.0.0.1:8787/models/yolov11best.onnx"
+        aria-label="輸入模型下載網址"
+      />
+    </view>
+
+    <view class="row action-row">
+      <button class="btn btn-primary flex-1" bindtap="onDownloadModel" disabled="{{downloading}}" aria-label="下載並快取模型">
+        {{downloading ? '下載中...' : '下載並快取模型'}}
+      </button>
+      <button class="btn btn-secondary" bindtap="onImportModel" disabled="{{downloading}}" aria-label="從微信聊天匯入 ONNX 模型檔案">從聊天匯入</button>
+    </view>
+    </block>
+    <view class="row action-row">
+      <button class="btn btn-secondary flex-1" bindtap="onTestServer" aria-label="測試本地輔助伺服器連線">測試伺服器連線</button>
+      <button wx:if="{{modelCached}}" class="btn btn-danger" bindtap="onDeleteModel" disabled="{{downloading}}" aria-label="刪除本機模型快取">刪除快取</button>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">澳門街道 11 類障礙與作品分享</view>
+    <view class="button-grid prompt-grid">
+      <navigator class="btn btn-secondary prompt-btn" url="/pack1/guide">頭頂障礙</navigator>
+      <navigator class="btn btn-secondary prompt-btn" url="/pack2/guide">街邊突出物</navigator>
+      <navigator class="btn btn-secondary prompt-btn" url="/pack3/guide">路面障礙</navigator>
+      <navigator class="btn btn-secondary prompt-btn" url="/pack4/guide">固定設施</navigator>
+    </view>
+    <button class="btn btn-purple full-btn" open-type="share" aria-label="透過微信分享 UrbanEye 作品介紹">分享 UrbanEye 作品介紹（微信）</button>
+  </view>
+
+  <!-- Kimi AI 多模態環境分析 -->
+  <view class="card">
+    <view class="card-title">Kimi AI 輔助辨識設定（選用）</view>
+    <view class="muted-text">
+      只可填寫你信任的 HTTPS 代理。每次確認後才會將照片和金鑰傳給該代理。日常障礙偵測無需金鑰。
+    </view>
+
+    <view class="field">
+      <view class="label-text">Kimi 代理伺服器網址</view>
+      <input
+        class="input-box"
+        value="{{kimiProxyUrl}}"
+        bindinput="onKimiUrlInput"
+        placeholder="https://…/api/kimi"
+        aria-label="輸入 Kimi HTTPS 代理網址"
+      />
+    </view>
+
+    <view class="field">
+      <view class="label-text">Kimi API Key（儲存於本機，分析時傳給代理）</view>
+      <input
+        class="input-box"
+        password="{{true}}"
+        value="{{kimiApiKey}}"
+        bindinput="onKimiKeyInput"
+        placeholder="輸入 Moonshot / Kimi API Key"
+        aria-label="輸入 Kimi API Key"
+      />
+    </view>
+
+    <button class="btn btn-purple full-btn" bindtap="onSaveKimiConfig" aria-label="儲存 Kimi 代理設定">儲存 Kimi 設定</button>
+  </view>
+
+  <!-- 24: 多語言動態語音與備援提示音測試 -->
+  <view class="card">
+    <view class="card-title">多語言動態語音試聽（目前：{{languageNames[languageIndex]}}）</view>
+    <view class="row field">
+      <picker class="flex-1" mode="selector" range="{{objectNames}}" value="{{objectIndex}}" bindchange="onObjectChoice" aria-label="選擇物件名稱試聽，目前為{{objectNames[objectIndex]}}">
+        <view class="picker-box">{{objectNames[objectIndex]}} ▾</view>
+      </picker>
+      <button class="btn btn-secondary small-btn" bindtap="onPlayObject" aria-label="試聽目前所選物件名稱語音">試聽物件名稱</button>
+    </view>
+    <view class="muted-text">由本機三語詞組（各 107 組）自動串接方向、高度、物件、距離與行動指令。</view>
+    <view class="field">
+      <button
+        wx:for="{{dynamicSamples}}"
+        wx:key="key"
+        class="btn btn-mint full-btn action-row"
+        data-key="{{item.key}}"
+        bindtap="onPlayDynamicSample"
+        aria-label="試聽動態語音範例：{{item.label}}"
+      >
+        {{item.label}}
+      </button>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">備援廣東話提示音測試（7 組原有音檔）</view>
+    <view class="button-grid prompt-grid">
+      <button
+        wx:for="{{promptList}}"
+        wx:key="key"
+        class="btn btn-secondary prompt-btn"
+        data-key="{{item.key}}"
+        bindtap="onPlaySamplePrompt"
+        aria-label="試聽備援提示音：{{item.label}}"
+      >
+        {{item.label}}
+      </button>
+    </view>
+  </view>
+</view>

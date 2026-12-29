@@ -1,0 +1,1 @@
+<view class="page-container guide"><view class="label-text">UrbanEye　｜　辨識範圍　02 / 04</view><view class="card"><view class="card-title">凸出招牌</view>頭胸高度的招牌會觸發專用提示，警報由物件類別或畫面位置決定。</view><view class="card"><view class="card-title">棚架</view>畫面中的棚架可能只露出部分支柱，框選範圍不等同整座棚架。</view><view class="card"><view class="card-title">辨識限制</view>不要從辨識框推斷實際淨空高度。模型無法確認能否從下方通過。</view></view>

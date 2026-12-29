@@ -1,0 +1,129 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/calibration/calibration",
+    "pages/settings/settings"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#07111f",
+    "navigationBarTitleText": "UrbanEye",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#07111f"
+  },
+  "tabBar": {
+    "color": "#94a3b8",
+    "selectedColor": "#74efcf",
+    "backgroundColor": "#0b1829",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "障礙提示"
+      },
+      {
+        "pagePath": "pages/calibration/calibration",
+        "text": "校準與實驗"
+      },
+      {
+        "pagePath": "pages/settings/settings",
+        "text": "模型與設定"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "subpackages": [
+    {
+      "root": "pack1",
+      "pages": [
+        "guide"
+      ]
+    },
+    {
+      "root": "pack2",
+      "pages": [
+        "guide"
+      ]
+    },
+    {
+      "root": "pack3",
+      "pages": [
+        "guide"
+      ]
+    },
+    {
+      "root": "pack4",
+      "pages": [
+        "guide"
+      ]
+    },
+    {
+      "root": "pack5",
+      "pages": [
+        "voice"
+      ]
+    },
+    {
+      "root": "pack6",
+      "pages": [
+        "install"
+      ]
+    },
+    {
+      "root": "ssd1",
+      "pages": [
+        "model"
+      ]
+    },
+    {
+      "root": "ssd2",
+      "pages": [
+        "model"
+      ]
+    },
+    {
+      "root": "ssd3",
+      "pages": [
+        "model"
+      ]
+    },
+    {
+      "root": "ssd4",
+      "pages": [
+        "model"
+      ]
+    },
+    {
+      "root": "ssd5",
+      "pages": [
+        "model"
+      ]
+    },
+    {
+      "root": "ssd6",
+      "pages": [
+        "model"
+      ]
+    },
+    {
+      "root": "ssd7",
+      "pages": [
+        "model"
+      ]
+    },
+    {
+      "root": "ssd8",
+      "pages": [
+        "model"
+      ]
+    },
+    {
+      "root": "ssd9",
+      "pages": [
+        "model"
+      ]
+    }
+  ]
+}

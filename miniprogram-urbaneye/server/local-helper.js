@@ -1,0 +1,134 @@
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const PORT = 8787;
+const KIMI_ENDPOINT = 'https://api.moonshot.cn/v1/chat/completions';
+const DEFAULT_MODEL = 'kimi-k3';
+const SYSTEM_PROMPT = '你是 Kimi，由 Moonshot AI 提供的人工智能助手。你會為用戶提供安全、有幫助、準確的回答。你是專為高密度都市（如澳門）設計的視障人士出行安全助手。你的最高原則是：提供極度簡練、致命度優先的警告，絕對不輸出多餘的廢話，以免語音播報遮蔽盲人聆聽真實環境的聲音（如車流聲）。';
+
+// 直接讀取上一層「程式4.0」內的 YOLOv11 ONNX 模型，避免重複佔用空間或超過微信小程序 2MB 主包上限
+const MODEL_PATH = path.resolve(__dirname, '..', '..', '程式4.0', 'models', 'obstacle-yolo', 'yolov11best.onnx');
+
+function sendJson(response, status, payload) {
+  response.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS'
+  });
+  response.end(JSON.stringify(payload));
+}
+
+function readBody(request) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    request.on('data', chunk => {
+      body += chunk;
+      if (body.length > 12 * 1024 * 1024) {
+        reject(new Error('影像請求太大，請降低圖片尺寸。'));
+        request.destroy();
+      }
+    });
+    request.on('end', () => resolve(body));
+    request.on('error', reject);
+  });
+}
+
+function getText(content) {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content.filter(item => item.type === 'text').map(item => item.text).join('\n');
+  }
+  return '';
+}
+
+const server = http.createServer(async (request, response) => {
+  if (request.method === 'OPTIONS') {
+    sendJson(response, 204, {});
+    return;
+  }
+
+  if (request.method === 'GET' && request.url === '/health') {
+    sendJson(response, 200, {
+      ok: true,
+      service: 'urbaneye-mp-helper',
+      modelReady: fs.existsSync(MODEL_PATH),
+      modelPath: MODEL_PATH
+    });
+    return;
+  }
+
+  if (request.method === 'GET' && request.url === '/models/yolov11best.onnx') {
+    if (!fs.existsSync(MODEL_PATH)) {
+      sendJson(response, 404, { error: `找不到模型檔案：${MODEL_PATH}` });
+      return;
+    }
+    const stat = fs.statSync(MODEL_PATH);
+    response.writeHead(200, {
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': stat.size,
+      'Access-Control-Allow-Origin': '*'
+    });
+    fs.createReadStream(MODEL_PATH).pipe(response);
+    return;
+  }
+
+  if (request.method !== 'POST' || request.url !== '/api/kimi') {
+    sendJson(response, 404, { error: '找不到對應路由。可用路由：GET /health, GET /models/yolov11best.onnx, POST /api/kimi' });
+    return;
+  }
+
+  try {
+    const requestBody = JSON.parse(await readBody(request));
+    const apiKey = String(requestBody.apiKey || '').trim();
+    const imageDataUrl = String(requestBody.imageDataUrl || '');
+    const language = requestBody.language === 'en-US'
+      ? 'English'
+      : requestBody.language === 'zh-CN' ? '普通話' : '廣東話';
+
+    if (!apiKey) throw new Error('未提供 Kimi API key。');
+    if (!imageDataUrl.startsWith('data:image/')) throw new Error('未提供有效的鏡頭影像。');
+
+    const kimiResponse = await fetch(KIMI_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: DEFAULT_MODEL,
+        temperature: 1,
+        max_tokens: 1024,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: `請用${language}，只用一句極短句（不超過 10 個字）描述鏡頭前最需要注意的障礙物、方向和緊急程度。請優先偵測以下澳門街道常見威脅：1. 半空危機（白手杖掃不到的頭胸高度）：突出的招牌、冷氣機、大廈維修棚架。2. 不規則地面障礙：違泊電單車（機車）、臨時水馬、掘路工程。不要猜測距離，不要打招呼，不要輸出分析過程。如果沒有明顯碰撞威脅，請嚴格只回答「暫無明顯威脅」。`
+              },
+              { type: 'image_url', image_url: { url: imageDataUrl } }
+            ]
+          }
+        ]
+      })
+    });
+
+    const result = await kimiResponse.json();
+    if (!kimiResponse.ok) {
+      throw new Error((result.error && result.error.message) || `Kimi API HTTP ${kimiResponse.status}`);
+    }
+    sendJson(response, 200, { text: getText(result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content) });
+  } catch (error) {
+    sendJson(response, 400, { error: error.message || 'Kimi proxy 發生未知錯誤。' });
+  }
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`UrbanEye Mini Program Helper listening on http://0.0.0.0:${PORT}`);
+  console.log(`- Health check: http://127.0.0.1:${PORT}/health`);
+  console.log(`- ONNX model  : http://127.0.0.1:${PORT}/models/yolov11best.onnx (${fs.existsSync(MODEL_PATH) ? 'READY' : 'NOT FOUND'})`);
+  console.log(`- Kimi proxy  : http://127.0.0.1:${PORT}/api/kimi`);
+});

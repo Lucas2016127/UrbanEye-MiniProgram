@@ -1,0 +1,136 @@
+<view class="page-container home">
+  <view class="row-between mast">
+    <view class="brand-mark-wrap">
+      <view class="brand-mark" aria-hidden="true">UE</view>
+      <view>
+        <view class="brand" aria-role="heading" aria-label="UrbanEye 澳門障礙提示">Urban<text class="brand-eye">Eye</text></view>
+        <view class="brand-sub">{{algorithmLabel}}{{lowPowerMode ? ' · 低耗電' : ''}}</view>
+      </view>
+    </view>
+    <view class="state {{demoMode ? 'synthetic' : ''}}" aria-role="status" aria-live="polite">{{statusText}}{{networkText ? ' · ' + networkText : ''}}</view>
+  </view>
+  <view wx:if="{{demoMode}}" class="banner" aria-role="status">模擬示範　｜　預設畫面及警報，並非實時路況</view>
+  <view wx:if="{{started && (audioFailed || hapticsFailed)}}" class="banner" aria-role="alert" aria-live="assertive">本次偵測曾有{{audioFailed && hapticsFailed ? '語音及震動' : audioFailed ? '語音' : '震動'}}提示失敗，請檢查裝置。</view>
+  <view wx:if="{{started && motionSensorDegraded}}" class="banner" aria-role="alert" aria-live="polite">姿態感測器逾時 · 已降級為無姿態偵測（停用地面測距）</view>
+  <view wx:if="{{!started && !modelIndex && headScanEnabled && !fullScanReady}}" class="banner banner-action" aria-role="status">
+    <view>目前為{{algorithmLabel}}{{lowPowerMode ? ' · 低耗電' : ''}}{{!headScanEnabled ? ' · 補掃關閉' : ''}}，頭部補掃未運作</view>
+    <button class="btn btn-mint full-btn banner-btn" bindtap="onEnableFullScan" aria-label="切換為完整融合模式、關閉低耗電並啟用頭部補掃">切換完整融合並啟用補掃</button>
+  </view>
+  <picker wx:if="{{!demoMode}}" mode="selector" range="{{modelNames}}" value="{{modelIndex}}" bindchange="onModelChange"
+    disabled="{{trialActive || kimiBusy || pendingWindow}}" aria-label="偵測模型，現為{{modelName}}，切換時重新啟動偵測">
+    <view class="model-choice">
+      <text>偵測模型</text><text class="model-name">{{modelName}} ▾</text>
+    </view>
+  </picker>
+  <view class="panel {{riskCardClass}}">
+    <view class="row-between">
+      <text class="eyebrow">{{engineStatusText}}</text>
+      <text wx:if="{{recording && cameraMounted}}" class="record">實驗記錄中</text>
+    </view>
+    <view class="headline" aria-role="alert" aria-live="{{alertLiveMode}}" aria-label="{{riskLevel}}，{{warningText}}">{{riskLevel}}</view>
+    <view class="message" aria-live="off">{{warningText}}</view>
+    <view wx:if="{{started && confidenceText}}" class="eyebrow extra-sm" aria-live="off">{{confidenceText}}　·　{{stabilityText}}</view>
+    <view wx:if="{{started && !demoMode}}" class="eyebrow extra-sm" aria-live="off">{{frameQualityText}}{{perfText ? '　·　' + perfText : ''}}</view>
+    <button class="btn main-action {{started ? 'stop' : ''}}" bindtap="onToggleDetection"
+      aria-role="button"
+      aria-label="{{started ? (demoMode ? '結束模擬示範' : '停止真機障礙物偵測') : '開始真機障礙物偵測，開啟後會語音提示'}}">
+      {{started ? (demoMode ? '結束示範' : '停止偵測') : '開始偵測'}}
+    </button>
+    <button wx:if="{{started}}" class="btn btn-primary extra" bindtap="onSpeakStatus"
+      aria-role="button"
+      aria-label="語音播報目前偵測狀態與最近障礙物">
+      語音播報目前狀態
+    </button>
+    <button wx:if="{{showPermissions}}" class="btn btn-secondary extra" bindtap="openPermissions" aria-label="開啟系統設定檢查相機權限">檢查相機權限</button>
+    <view wx:if="{{!started}}" class="button-grid controls">
+      <button class="btn btn-secondary" bindtap="startDemo" aria-label="播放十二秒模擬示範，含語音和震動提示，不使用鏡頭">模擬示範 · 12 秒</button>
+      <button class="btn btn-secondary" bindtap="onTestPrompt" aria-label="試聽{{languageNames[languageIndex]}}組合警報與頭部震動提示">試聽動態警報</button>
+    </view>
+    <view class="button-grid a11y-bar">
+      <button class="btn a11y-chip {{audioEnabled ? 'chip-on' : ''}}" bindtap="onToggleAudio"
+        aria-role="switch" aria-checked="{{audioEnabled}}"
+        aria-label="動態語音提示，目前{{audioEnabled ? '開啟' : '關閉'}}，點擊切換">
+        語音：{{audioEnabled ? '開' : '關'}}
+      </button>
+      <button class="btn a11y-chip {{hapticsEnabled ? 'chip-on' : ''}}" bindtap="onToggleHaptics"
+        aria-role="switch" aria-checked="{{hapticsEnabled}}"
+        aria-label="震動提示，目前{{hapticsEnabled ? '開啟' : '關閉'}}，點擊切換">
+        震動：{{hapticsEnabled ? '開' : '關'}}
+      </button>
+      <button class="btn a11y-chip {{previewEnabled ? 'chip-on' : ''}}" bindtap="onTogglePreview"
+        aria-role="switch" aria-checked="{{previewEnabled}}"
+        aria-label="鏡頭畫面預覽，目前{{previewEnabled ? '顯示' : '純語音隱藏'}}，點擊切換">
+        {{previewEnabled ? '畫面：開' : '純語音'}}
+      </button>
+    </view>
+  </view>
+  <view wx:if="{{!started}}" class="advice">
+    <view class="advice-title">使用前請留意</view>
+    <view wx:if="{{modelIndex}}">COCO-SSD 支援 80 類物件，包括行人、車輛、動物和日用品。可在「模型與設定」選擇並試聽物件名稱。缺乏可靠尺寸或地面參考時，不報米數。此模式不啟用頭部補掃。</view>
+    <view wx:else>澳門街道 YOLO 11類（v41-11cls-480 高清版）同幀覆蓋澳門八類街道障礙及行人、汽車、巴士，480 × 480 自適應縮圖並預設關閉頭部補掃。</view>
+    請在出發前選好模式，途中毋須切換。切換會重新啟動偵測。兩款模型均可能漏報或誤報。請勿依賴本程式判斷道路是否暢通，或取代白手杖等輔具。
+    <button class="link" bindtap="openSettings" aria-label="前往模型與設定頁面，可執行真機自檢及查看離線狀態">查看辨識範圍、真機自檢與離線設定　›</button>
+  </view>
+  <view wx:if="{{started}}" class="metrics" aria-label="主要目標{{detectObject}}，方位{{directionText}}，估算距離{{distanceText}}，預計碰撞{{ttcText}}">
+    <view><view class="eyebrow">主要目標</view><view class="metric">{{detectObject}}</view></view>
+    <view><view class="eyebrow">方位 / 路徑</view><view class="metric">{{directionText}}</view></view>
+    <view><view class="eyebrow">距離 / 碰撞</view><view class="metric">{{distanceText}}</view><view wx:if="{{ttcText && ttcText !== '—'}}" class="eyebrow">{{ttcText}}</view></view>
+  </view>
+  <view class="viewer {{started && previewEnabled ? '' : 'concealed'}}" aria-hidden="true">
+    <camera wx:if="{{cameraMounted}}" class="camera-view" frame-size="{{!iosMedium && !modelIndex && !lowPowerMode ? 'large' : 'medium'}}" device-position="back"
+      data-run="{{cameraId}}" flash="off" bindinitdone="onCameraReady" binderror="onCameraError" bindstop="onCameraStop"></camera>
+    <canvas type="2d" id="overlayCanvas" class="overlay-canvas" bindtap="onCameraTap" aria-hidden="true"></canvas>
+  </view>
+  <view wx:if="{{started}}" class="row-between caption">
+    <text>{{distanceSourceText}}</text>
+    <text>{{demoMode ? '預設場景 · 不計入實驗' : fpsText}}</text>
+  </view>
+  <view wx:if="{{cameraMounted}}" class="card">
+    <view wx:if="{{scanText}}" class="muted-text">頭部區域補掃　{{scanText}}</view>
+    <view class="row-between"><text class="muted-text">俯仰 / 橫滾　{{pitchText}}　·　{{stabilityText}}</text>
+      <button class="btn btn-secondary compact" bindtap="onTogglePreview" aria-label="{{previewEnabled ? '隱藏畫面預覽改為純語音' : '顯示畫面預覽'}}">{{previewEnabled ? '隱藏預覽' : '顯示預覽'}}</button>
+    </view>
+    <button wx:if="{{canCapture && !trialActive}}" class="btn btn-mint extra" bindtap="captureSample" aria-label="鎖定目前偵測目標並前往校準與實驗頁">鎖定此目標並前往校準</button>
+    <button class="btn btn-secondary extra" bindtap="onAskKimi" disabled="{{kimiBusy || trialActive}}" aria-label="拍攝一張照片傳送至 Kimi AI 分析環境，需要網絡連線">{{kimiBusy ? '分析中…' : 'Kimi 照片分析 · 需聯網'}}</button>
+    <view wx:if="{{kimiResult}}" class="message" aria-live="polite">照片分析（非實時）　{{kimiResult}}</view>
+  </view>
+  <view wx:if="{{cameraMounted}}" class="card">
+    <view class="card-title">受控測試 · 單一目標或空景</view>
+    <view wx:if="{{trialIndex === trialNames.length - 1}}" class="muted-text">先確認畫面內沒有所選模型的目標。固定鏡頭，三秒後取一幀檢查誤檢。空景不計入辨識命中率。</view>
+    <view wx:else class="muted-text">固定鏡頭並選好預期目標。倒數三秒後取第一幀，比對主要提示。沒有辨識結果也會記錄。</view>
+    <view class="row extra">
+      <picker class="flex-1" range="{{trialNames}}" value="{{trialIndex}}" bindchange="onTrialTarget" disabled="{{trialActive || pendingWindow}}" aria-label="選擇受控測試預期目標類別，目前為{{trialNames[trialIndex]}}">
+        <view class="picker-box">{{trialNames[trialIndex]}} ▾</view>
+      </picker>
+      <button class="btn btn-mint compact" disabled="{{!trialReady || kimiBusy || pendingWindow}}" bindtap="toggleTrial" aria-label="{{trialActive ? '取消目前受控測試' : '開始三秒倒數受控取樣'}}">{{trialActive ? '取消測試' : '開始取樣'}}</button>
+    </view>
+    <view wx:if="{{trialIndex === trialNames.length - 1}}" class="extra">
+      <view class="muted-text">連續測試 v2 · 每種背景做 5 段。確認沒有目標，固定手機。段內出現真實目標請取消。手動播報或改設定會令本段無效。</view>
+      <view class="row extra">
+        <picker class="flex-1" range="{{backgrounds}}" value="{{backgroundIndex}}" bindchange="changeBackground" disabled="{{trialActive || pendingWindow}}" aria-label="選擇空景對照背景，目前為{{backgrounds[backgroundIndex]}}">
+          <view class="picker-box">{{backgrounds[backgroundIndex]}} ▾</view>
+        </picker>
+        <button class="btn btn-mint compact" disabled="{{trialActive || !trialReady || kimiBusy || pendingWindow}}" bindtap="startWindow" aria-label="開始十秒連續空景錄製">記錄 10 秒</button>
+      </view>
+      <view wx:if="{{pendingWindow}}">
+        <view class="message" aria-live="polite">這段有聽到障礙語音嗎？只計自動提示。</view>
+        <view class="row extra">
+          <button class="btn compact" data-answer="yes" bindtap="markWindow" aria-label="標記本段有聽到障礙語音">有</button>
+          <button class="btn compact" data-answer="no" bindtap="markWindow" aria-label="標記本段沒有聽到障礙語音">沒有</button>
+          <button class="btn compact" data-answer="unknown" bindtap="markWindow" aria-label="標記本段不確定有否障礙語音">不確定</button>
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{trialText}}" class="message extra" aria-role="status" aria-live="polite">{{trialText}}</view>
+  </view>
+  <view class="row-between options">
+    <text class="muted-text">提示與語音語言（三語離線）</text>
+    <picker mode="selector" range="{{languageNames}}" value="{{languageIndex}}" bindchange="onLanguageChange" aria-label="選擇語音及提示文字語言，目前為{{languageNames[languageIndex]}}">
+      <view class="picker-box">{{languageNames[languageIndex]}} ▾</view>
+    </picker>
+  </view>
+  <view class="card">
+    <view class="card-title">最近動態</view>
+    <view class="log" wx:for="{{logs}}" wx:key="id"><text class="time">{{item.time}}</text>{{item.message}}</view>
+  </view>
+</view>

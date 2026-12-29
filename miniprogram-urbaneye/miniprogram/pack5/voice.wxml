@@ -1,0 +1,6 @@
+<view class="page-container">
+  <view class="card">
+    <view class="card-title">離線多語言語音分包（普通話 / English）</view>
+    <view class="muted-text">本分包提供 28 組普通話與 28 組英文動態語音詞組，首次切換語言後會快取於本機離線播放。</view>
+  </view>
+</view>

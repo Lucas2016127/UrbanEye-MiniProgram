@@ -1,0 +1,1 @@
+<view class="page-container guide"><view class="label-text">UrbanEye　｜　辨識範圍　01 / 04</view><view class="card"><view class="card-title">露台鐵籠</view>鐵籠可能從牆面伸出，位置高於手杖通常能觸及的範圍。</view><view class="card"><view class="card-title">懸空樹枝</view>枝葉形狀差異很大。細枝、逆光和遮擋都可能令模型漏報。</view><view class="card"><view class="card-title">辨識限制</view>這兩類目標不依靠地面接觸點測距。用物件預設高度估算時，實際大小會影響結果。</view></view>

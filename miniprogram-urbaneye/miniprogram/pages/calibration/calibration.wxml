@@ -1,0 +1,249 @@
+<view class="page-container">
+  <!-- 統一品牌標頭 -->
+  <view class="brand-banner">
+    <view class="brand-mark-wrap">
+      <view class="brand-mark" aria-hidden="true">UE</view>
+      <view>
+        <view class="brand-title">校準、圖表與對照實驗</view>
+        <view class="brand-sub">{{modelName}} · 統計與匯出只包括所選模型</view>
+      </view>
+    </view>
+    <view class="version-pill">{{appVersion}}</view>
+  </view>
+
+  <!-- 22 & 23: 實驗數據圖表與演算法對照表 -->
+  <view class="card">
+    <view class="row-between">
+      <view class="card-title">實驗數據圖表</view>
+      <button wx:if="{{recordCount === 0}}" class="btn btn-secondary small-btn" bindtap="onToggleSampleChart" aria-label="切換範例圖表預覽">
+        {{showingSampleChart ? '隱藏範例' : '預覽範例'}}
+      </button>
+    </view>
+    <view wx:if="{{showingSampleChart}}" class="muted-text">目前顯示示範圖表（非實測數據，不會寫入儲存）；完成實測取樣後會自動換成真實數據。</view>
+    <view class="row field">
+      <picker class="flex-1" mode="selector" range="{{scopeFilterNames}}" value="{{scopeFilterIndex}}" bindchange="onScopeFilterChange" aria-label="篩選統計版本範圍，目前為{{scopeFilterNames[scopeFilterIndex]}}">
+        <view class="picker-box">{{scopeFilterNames[scopeFilterIndex]}} ▾</view>
+      </picker>
+      <picker mode="selector" range="{{batchFilterNames}}" value="{{batchFilterIndex}}" bindchange="onBatchFilterChange" aria-label="篩選實驗批次，目前為{{batchFilterNames[batchFilterIndex]}}">
+        <view class="picker-box">{{batchFilterNames[batchFilterIndex]}} ▾</view>
+      </picker>
+    </view>
+    <view class="row-between field">
+      <text class="muted-text">目前寫入批次：{{currentBatchId}}</text>
+      <button class="btn btn-secondary small-btn" bindtap="onStartNewBatch" aria-label="建立新的實驗批次編號">開新批次</button>
+    </view>
+    <view wx:if="{{legacyFilterNote}}" class="muted-text field">{{legacyFilterNote}}</view>
+    <view class="stat-grid">
+      <view class="stat-box" aria-label="辨識命中率{{analytics.hitRateText}}">
+        <view class="label-text">辨識命中</view>
+        <view class="stat-num">{{analytics.hitRateText}}</view>
+      </view>
+      <view class="stat-box" aria-label="語音有效預警率{{analytics.audioAlertRateText}}">
+        <view class="label-text">語音預警</view>
+        <view class="stat-num">{{analytics.audioAlertRateText}}</view>
+      </view>
+      <view class="stat-box" aria-label="震動有效預警率{{analytics.hapticAlertRateText}}">
+        <view class="label-text">震動預警</view>
+        <view class="stat-num">{{analytics.hapticAlertRateText}}</view>
+      </view>
+    </view>
+    <view class="muted-text field">
+      綜合有效預警：{{analytics.alertRateText}}　·　誤差：{{analytics.mae}}　·　{{analytics.latencyText}}。
+      有效預警＝符合當前演算法確認條件（完整融合／標準多幀一般須多幀確認，穩態且信心 ≥80% 之緊急目標設單幀快速通道；基線單幀不限），且收到取樣前發出之本目標關鍵語音或震動成功回調。
+    </view>
+    <canvas type="2d" id="experimentChart" class="chart-canvas field" aria-hidden="true"></canvas>
+
+    <!-- 23: 演算法對照模式切換與對照表 -->
+    <view class="field">
+      <view class="label-text">演算法對照模式（切換後於主頁偵測並收集對比數據）</view>
+      <picker mode="selector" range="{{algorithmNames}}" value="{{algorithmIndex}}" bindchange="onAlgorithmModeChange" aria-label="選擇演算法對照版本，目前為{{algorithmNames[algorithmIndex]}}">
+        <view class="picker-box">{{algorithmNames[algorithmIndex]}} ▾</view>
+      </picker>
+      <view class="muted-text field">{{algorithmSummary}}</view>
+    </view>
+    <view class="compare-table" aria-label="各演算法版本實驗對照表">
+      <view class="compare-head">
+        <text>版本</text><text>實驗/總記</text><text>辨識/語音</text><text>震動</text><text>誤差</text>
+      </view>
+      <view class="compare-row" wx:for="{{analytics.byAlgorithm}}" wx:key="mode">
+        <text>{{item.name}}</text><text>{{item.sampleLabel}}</text><text>{{item.hitRateText}}/{{item.audioAlertRateText}}</text><text>{{item.hapticAlertRateText}}</text><text>{{item.maeText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">已鎖定的真機樣本</view>
+    <view class="status-pill">{{sampleText}}</view>
+    <view class="muted-text field">在「障礙提示」鎖定目標後，兩分鐘內選擇校準或標記實測距離。兩者使用不同樣本。</view>
+    <view class="field">有效配對 {{summary.count}} 筆　·　平均絕對誤差 {{summary.mae}}</view>
+    <view class="muted-text field">僅統計有估算距離和實測值的配對。記錄上限 200 筆，優先保留手動標記。舊版資料獨立保留，不納入統計。</view>
+  </view>
+  <view class="card">
+    <view class="card-title">受控測試 · 有效 {{summary.trials}} 次{{summary.invalidTrials ? '（無效 ' + summary.invalidTrials + ' 次）' : ''}}</view>
+    <view class="status-pill">辨識 {{summary.hits}} ｜ 語音預警 {{summary.audioAlerts || 0}} ｜ 震動預警 {{summary.hapticAlerts || 0}} ｜ 錯認 {{summary.wrong}} ｜ 漏報 {{summary.missed}}</view>
+    <view class="muted-text field">分開統計辨識命中、語音有效預警與震動有效預警（皆綁定目標類別與追蹤 ID，且須收到實際成功回調）。遮擋、姿態異常或故障會標記無效樣本。</view>
+  </view>
+
+  <view wx:if="{{!showingSampleChart}}" class="card">
+    <view class="muted-text field">10 秒空景 · 有效 {{analytics.windowCount}} 段，無效 {{analytics.invalidWindows}} 段。與單幀分開記錄，請匯出 CSV 按模型和背景核對語音。</view>
+    <view class="card-title">頭部補掃 · 同幀對照</view>
+    <view class="muted-text">沿用上方批次及版本篩選。只比較同一取樣畫面有沒有找到指定類別，並非有效預警率。</view>
+    <view wx:if="{{analytics.scanSummary.pairs}}">
+      <view class="scan-pair">
+        <view>只看全畫面<view class="scan-total">{{analytics.scanSummary.full}} / {{analytics.scanSummary.pairs}}</view></view>
+        <view>加上補掃<view class="scan-total">{{analytics.scanSummary.combined}} / {{analytics.scanSummary.pairs}}</view></view>
+      </view>
+      <view class="status-pill">多找到 {{analytics.scanSummary.additional}} 次　·　平均多用 {{analytics.scanSummary.avgMs}} ms</view>
+    </view>
+    <view wx:else class="status-pill">尚無配對。開啟完整融合及頭部補掃，關閉低耗電後，在真機開始受控取樣。</view>
+    <view class="muted-text field">已記錄但未補掃 {{analytics.scanSummary.skipped}} 次，不計入分母。詳情可匯出 CSV。</view>
+    <view class="label-text field">空景對照 · 檢查誤檢</view>
+    <view wx:if="{{analytics.emptySummary.total}}" class="status-pill">空景 {{analytics.emptySummary.total}} 次，誤檢 {{analytics.emptySummary.falsePositives}} 次</view>
+    <view wx:if="{{analytics.emptySummary.pairs}}" class="muted-text field">其中 {{analytics.emptySummary.pairs}} 次完成同幀補掃。全畫面誤檢 {{analytics.emptySummary.full}} 次，加入補掃後誤檢 {{analytics.emptySummary.combined}} 次。</view>
+    <view wx:if="{{!analytics.emptySummary.total}}" class="muted-text">受控測試選「空景對照」，用沒有所選模型目標的畫面，記錄有沒有誤檢。這項數據與語音誤報分開。</view>
+  </view>
+
+  <!-- 使用者身高、步行速度與相機幾何參數 -->
+  <view class="card">
+    <view class="card-title">個人化校準與相機幾何參數</view>
+    <view class="muted-text">
+      結合「使用者身高 + 步行速度 + 相機高度 + 手機俯仰角」，動態調整頭部撞擊高度帶與速度自適應預警距離。
+    </view>
+
+    <view class="field">
+      <view class="label-text">使用者身高（米，建議 1.0 ~ 2.3）</view>
+      <view class="row">
+        <input
+          class="input-box flex-1"
+          type="digit"
+          value="{{userHeightInput}}"
+          bindinput="onUserHeightInput"
+          placeholder="例如 1.70"
+          aria-label="輸入使用者身高，單位為米"
+        />
+        <button class="btn btn-primary" bindtap="onSaveUserHeight" aria-label="儲存使用者身高">儲存</button>
+      </view>
+      <button class="btn btn-secondary full-btn field" bindtap="onEstimateCameraFromHeight" aria-label="根據使用者身高自動推算胸前持機相機高度">按身高推算胸前相機高度（× 0.76）</button>
+    </view>
+
+    <view class="status-pill">{{headBandText}}</view>
+
+    <view class="field">
+      <view class="label-text">步行速度（米/秒，決定動態預警距離與碰撞時間）</view>
+      <view class="row">
+        <input
+          class="input-box flex-1"
+          type="digit"
+          value="{{walkingSpeedInput}}"
+          bindinput="onWalkingSpeedInput"
+          placeholder="例如 1.10"
+          aria-label="輸入個人步行速度，單位為米每秒"
+        />
+        <button class="btn btn-primary" bindtap="onSaveWalkingSpeed" aria-label="儲存步行速度">儲存</button>
+      </view>
+      <view class="row field">
+        <button class="btn btn-secondary flex-1 small-btn" data-speed="0.8" bindtap="onSelectSpeedPreset" aria-label="設定慢步速度 0.8 米每秒">慢步 0.8</button>
+        <button class="btn btn-secondary flex-1 small-btn" data-speed="1.1" bindtap="onSelectSpeedPreset" aria-label="設定一般步速 1.1 米每秒">一般 1.1</button>
+        <button class="btn btn-secondary flex-1 small-btn" data-speed="1.5" bindtap="onSelectSpeedPreset" aria-label="設定快步速度 1.5 米每秒">快步 1.5</button>
+      </view>
+    </view>
+
+    <view class="status-pill">{{dynamicThresholdText}}</view>
+
+    <view class="field">
+      <view class="label-text">相機高度（米，建議 0.5 ~ 2.5）</view>
+      <view class="row">
+        <input
+          class="input-box flex-1"
+          type="digit"
+          value="{{cameraHeightInput}}"
+          bindinput="onHeightInput"
+          placeholder="例如 1.30"
+          aria-label="輸入相機離地高度，單位為米"
+        />
+        <button class="btn btn-primary" bindtap="onSaveCameraHeight" aria-label="儲存相機高度">儲存</button>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="label-text">手機鏡頭預設視角（Horizontal FOV）</view>
+      <picker mode="selector" range="{{presetNames}}" value="{{presetIndex}}" bindchange="onPresetChange" aria-label="選擇手機鏡頭預設視角，目前為{{presetNames[presetIndex]}}">
+        <view class="picker-box">{{presetNames[presetIndex]}} ▾</view>
+      </picker>
+    </view>
+
+    <view class="status-pill">{{calibrationStatus}}</view>
+  </view>
+
+  <!-- 手動目標物校準 -->
+  <view class="card">
+    <view class="card-title">目標物焦距校準</view>
+    <view class="muted-text">
+      請確認鎖定物件完整居中，並輸入該物件的實際高度與距離。
+    </view>
+
+    <view class="row field">
+      <view class="flex-1">
+        <view class="label-text">物件實際高度（米）</view>
+        <input class="input-box" type="digit" value="{{knownHeightInput}}" bindinput="onKnownHeightInput" aria-label="輸入物件實際高度，單位米" />
+      </view>
+      <view class="flex-1">
+        <view class="label-text">物件實際距離（米）</view>
+        <input class="input-box" type="digit" value="{{knownDistanceInput}}" bindinput="onKnownDistanceInput" aria-label="輸入物件實際距離，單位米" />
+      </view>
+    </view>
+
+    <button class="btn btn-mint full-btn" bindtap="onCalibrateFromLatest" aria-label="以目前鎖定的目標物件校準鏡頭焦距">以鎖定目標校準</button>
+  </view>
+
+  <!-- 類別高度自動學習 -->
+  <view class="card">
+    <view class="row-between">
+      <view class="card-title">自動學習類別高度（EMA）</view>
+      <button class="btn btn-secondary small-btn" bindtap="onClearLearned" aria-label="重設自動學習類別高度">重設</button>
+    </view>
+    <view wx:if="{{learnedList.length === 0}}" class="muted-text">
+      尚未有自動學習紀錄。於真機地面偵測 1m~8m 完整物件時會自動更新。
+    </view>
+    <view wx:for="{{learnedList}}" wx:key="className" class="learned-row">
+      <text>{{item.label}}</text>
+      <text class="learned-val">{{item.height}} 米</text>
+    </view>
+  </view>
+
+  <!-- 實驗模式與 CSV 匯出、微信分享 -->
+  <view class="card">
+    <view class="card-title">實驗模式：真值標記、CSV 匯出與分享</view>
+    <view class="muted-text">
+      輸入捲尺實測距離並按「標記真值」，會與鎖定的真機估算值比對並寫入記錄。
+    </view>
+
+    <view class="field row">
+      <input
+        class="input-box flex-1"
+        type="digit"
+        value="{{groundTruthInput}}"
+        bindinput="onGroundTruthInput"
+        placeholder="捲尺實測距離（米）"
+        aria-label="輸入捲尺實測距離，單位米"
+      />
+      <button class="btn btn-primary" bindtap="onMarkGroundTruth" aria-label="標記捲尺實測真值">標記真值</button>
+    </view>
+
+    <view class="status-pill">{{groundTruthStatus}}</view>
+
+    <view wx:if="{{archivedCount}}" class="field">
+      <view class="muted-text">另有 {{archivedCount}} 筆舊版 SSD 記錄，未納入本版統計。舊版標記無法區分 12 類和早期 80 類。</view>
+      <button class="btn btn-secondary" bindtap="onExportArchivedSsd" aria-label="單獨匯出舊版 SSD 實驗記錄 CSV">單獨匯出舊版 SSD</button>
+      <button class="btn btn-danger" bindtap="onClearArchivedSsd" aria-label="清除舊版 SSD 實驗記錄">清除舊版 SSD 記錄</button>
+    </view>
+    <view class="button-grid csv-actions">
+      <button class="btn btn-success" bindtap="onExportCsv" aria-label="匯出或分享實驗 CSV 檔案">匯出 CSV</button>
+      <button class="btn btn-secondary" bindtap="onCopyCsv" aria-label="複製實驗 CSV 內容到剪貼簿">複製</button>
+      <button class="btn btn-danger" bindtap="onClearRecords" aria-label="清除所選模型的實驗記錄">清除</button>
+    </view>
+    <button class="btn btn-purple full-btn" open-type="share" aria-label="透過微信分享實驗數據報告給隊友或評審">分享實驗報告（微信）</button>
+
+    <view class="muted-text record-count">此模型共 {{recordCount}} 筆。CSV 匯出及清除涵蓋此模型所有版本與批次。</view>
+  </view>
+</view>

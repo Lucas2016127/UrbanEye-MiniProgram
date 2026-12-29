@@ -1,0 +1,14 @@
+<view class="page-container">
+  <view class="card">
+    <view class="card-title">首次安裝</view>
+    <view>連接網絡，在「模型與設定」按「安裝內建模型」。請留在該頁，等候五個分包合併及校驗完成。</view>
+  </view>
+  <view class="card">
+    <view class="card-title">載入中斷怎麼辦？</view>
+    <view>確認網絡連線及手機儲存空間後重試。若分包仍無法載入，可從微信聊天匯入同一版本的 yolov11best.onnx。系統會核對檔案，校驗失敗時會保留原有快取。</view>
+  </view>
+  <view class="card">
+    <view class="card-title">準備離線使用</view>
+    <view>確認設定頁已顯示模型快取。普通話和英文語音需另行載入，請在有網絡時先切換到需要的語言並試聽。</view>
+  </view>
+</view>

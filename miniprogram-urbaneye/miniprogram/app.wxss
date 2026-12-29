@@ -1,0 +1,362 @@
+page {
+  background-color: #07111f;
+  color: #e2e8f0;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.page-container {
+  width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  padding: 24rpx 24rpx 48rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.card {
+  background-color: #0f172a;
+  border: 2rpx solid rgba(148, 163, 184, 0.22);
+  border-radius: 24rpx;
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+
+.card-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 12rpx;
+}
+
+.muted-text {
+  font-size: 24rpx;
+  color: #b6c8dc;
+  line-height: 1.5;
+}
+
+.label-text {
+  font-size: 24rpx;
+  color: #b6c8dc;
+  margin-bottom: 8rpx;
+}
+
+.value-text {
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.btn {
+  width:auto;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 18rpx;
+  font-weight: 700;
+  font-size: 30rpx;
+  line-height: 1.2;
+  padding: 24rpx 28rpx;
+  text-align: center;
+  border: none;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.btn::after {
+  border: none;
+}
+
+/* Override the v2 button's default width within its actual parent. */
+.row button.btn, .row-between button.btn {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.row button.flex-1 {
+  flex: 1 1 0%;
+}
+
+.button-grid {
+  display: grid;
+  min-width: 0;
+  gap: 14rpx;
+}
+
+.button-grid button.btn, .page-container button.full-btn,
+.page-container button.extra, .page-container button.main-action {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin-left: 0;
+  margin-right: 0;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.btn-primary {
+  background-color: #38bdf8;
+  color: #041a2b;
+}
+
+.btn-danger {
+  background-color: #ef4444;
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background-color: #334155;
+  color: #e2e8f0;
+}
+
+.btn-success {
+  background-color: #22c55e;
+  color: #052e16;
+}
+
+.btn-mint {
+  background-color: #a7f3d0;
+  color: #064e3b;
+}
+
+.btn-purple {
+  background-color: #c4b5fd;
+  color: #2e1065;
+}
+
+.btn-disabled {
+  opacity: 0.45;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 12rpx 20rpx;
+  border-radius: 999rpx;
+  background-color: rgba(56, 189, 248, 0.14);
+  border: 2rpx solid rgba(56, 189, 248, 0.4);
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.dot {
+  width: 18rpx;
+  height: 18rpx;
+  border-radius: 50%;
+  background-color: #22c55e;
+}
+
+.dot-warning {
+  background-color: #f59e0b;
+}
+
+.dot-danger {
+  background-color: #ef4444;
+}
+
+.dot-muted {
+  background-color: #64748b;
+}
+
+.input-box {
+  background-color: #1e293b;
+  border: 2rpx solid rgba(148, 163, 184, 0.35);
+  border-radius: 14rpx;
+  padding: 16rpx 20rpx;
+  color: #f8fafc;
+  font-size: 28rpx;
+  min-height: 76rpx;
+  box-sizing: border-box;
+}
+
+.picker-box {
+  background-color: #1e293b;
+  border: 2rpx solid rgba(148, 163, 184, 0.35);
+  border-radius: 14rpx;
+  padding: 18rpx 22rpx;
+  color: #f8fafc;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.row-between {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Item 28: Unified UrbanEye Brand System */
+.brand-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 24rpx;
+  border-radius: 24rpx;
+  background: linear-gradient(135deg, #102a42 0%, #0b1829 100%);
+  border: 2rpx solid rgba(116, 239, 207, 0.28);
+}
+
+.brand-mark-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.brand-mark {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 16rpx;
+  background: linear-gradient(135deg, #74efcf 0%, #38bdf8 100%);
+  color: #042129;
+  font-size: 30rpx;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.brand-title {
+  font-size: 34rpx;
+  font-weight: 800;
+  color: #f8fafc;
+  letter-spacing: 0.5rpx;
+}
+
+.brand-sub {
+  font-size: 22rpx;
+  color: #93c5fd;
+  margin-top: 2rpx;
+}
+
+.version-pill {
+  font-size: 22rpx;
+  font-weight: 700;
+  padding: 8rpx 16rpx;
+  border-radius: 999rpx;
+  background: rgba(116, 239, 207, 0.14);
+  color: #74efcf;
+  border: 2rpx solid rgba(116, 239, 207, 0.35);
+}
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid rgba(148, 163, 184, 0.16);
+}
+
+.check-row:last-child {
+  border-bottom: none;
+}
+
+.check-badge {
+  font-size: 22rpx;
+  font-weight: 800;
+  padding: 6rpx 12rpx;
+  border-radius: 10rpx;
+  flex-shrink: 0;
+  margin-top: 2rpx;
+}
+
+.badge-pass {
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+  border: 2rpx solid rgba(34, 197, 94, 0.45);
+}
+
+.badge-warn {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fde68a;
+  border: 2rpx solid rgba(245, 158, 11, 0.45);
+}
+
+.badge-fail {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+  border: 2rpx solid rgba(239, 68, 68, 0.45);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14rpx;
+  margin-top: 16rpx;
+}
+
+.stat-box {
+  background: #142238;
+  border: 2rpx solid rgba(148, 163, 184, 0.22);
+  border-radius: 16rpx;
+  padding: 16rpx 12rpx;
+  text-align: center;
+}
+
+.stat-num {
+  font-size: 32rpx;
+  font-weight: 800;
+  color: #74efcf;
+  margin-top: 6rpx;
+}
+
+.compare-table {
+  margin-top: 16rpx;
+  border: 2rpx solid rgba(148, 163, 184, 0.2);
+  border-radius: 16rpx;
+  overflow: hidden;
+}
+
+.compare-head, .compare-row {
+  display: grid;
+  grid-template-columns: 1.3fr 0.9fr 1fr 1.1fr 1fr;
+  padding: 14rpx 12rpx;
+  font-size: 23rpx;
+  align-items: center;
+}
+
+.compare-head {
+  background: #172742;
+  color: #93c5fd;
+  font-weight: 700;
+}
+
+.compare-row {
+  border-top: 1rpx solid rgba(148, 163, 184, 0.14);
+  color: #e2e8f0;
+}
+
+.privacy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  margin-top: 12rpx;
+}
+
+.privacy-item {
+  background: #132238;
+  border-left: 6rpx solid #74efcf;
+  border-radius: 12rpx;
+  padding: 14rpx 18rpx;
+  font-size: 24rpx;
+  line-height: 1.55;
+  color: #d7e6f5;
+}
